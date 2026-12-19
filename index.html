@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MPI足球趣猜</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #eef6e6; color: #1c2b16; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; }
+  .hero { background: linear-gradient(135deg, #2e7d32, #66bb3a); color: #fff; border-radius: 20px; padding: 28px 20px; text-align: center; }
+  .hero h1 { font-size: 30px; margin-bottom: 10px; }
+  .match { font-size: 22px; font-weight: 700; margin: 8px 0 4px; }
+  .time { opacity: .92; font-size: 15px; }
+  .rule { margin-top: 14px; font-size: 14px; background: rgba(255,255,255,.18); border-radius: 12px; padding: 10px 12px; line-height: 1.6; }
+  .tabs { display: flex; gap: 10px; margin: 18px 0; }
+  .tab { flex: 1; padding: 14px; font-size: 18px; font-weight: 700; border: 2px solid #2e7d32; border-radius: 14px; background: #fff; color: #2e7d32; cursor: pointer; }
+  .tab.active { background: #2e7d32; color: #fff; }
+  .card { background: #fff; border-radius: 18px; padding: 22px 18px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+  .card p { line-height: 1.7; font-size: 16px; }
+  .bigbtn { display: block; text-align: center; background: #2e7d32; color: #fff; text-decoration: none; font-size: 20px; font-weight: 700; padding: 18px; border-radius: 14px; margin: 16px 0 10px; }
+  .small { font-size: 13px; color: #6b7a63; text-align: center; line-height: 1.6; }
+  table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 15px; }
+  th, td { padding: 10px 6px; border-bottom: 1px solid #e3edda; text-align: center; }
+  th { background: #e8f3df; }
+  .treated { background: #e6f4e0; }
+  .paying { background: #fdecea; }
+  .score { font-size: 24px; font-weight: 800; text-align: center; margin: 10px 0; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>⚽ MPI足球趣猜</h1>
+    <div class="match" id="match">阿森纳（主队） vs 曼联（客队）</div>
+    <div class="time" id="time">12月20日周日早上 8:30 开球</div>
+    <div class="rule">赛后按猜测与实际比分的差距排名<br>前一半被请、后一半请客（单数时被请的多一个）</div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" id="tab-fill" onclick="show('fill')">填写竞猜</button>
+    <button class="tab" id="tab-result" onclick="show('result')">看结果</button>
+  </div>
+  <div class="card" id="panel-fill">
+    <p>点下面的按钮去填写，填完提交即可。赛后回到本页点「看结果」，能看到所有人的填写和排名。</p>
+    <a class="bigbtn" href="https://forms.gle/vAe7ypQgY4FA47kL6">点这里填写竞猜</a>
+    <div class="small">不用登录 · 填名字点选比分提交 · 看不到其他人的答案</div>
+  </div>
+  <div class="card hidden" id="panel-result">
+    <div id="result-body">
+      <p style="text-align:center">比赛还没结束，结果赛后公布。<br>赛后这里能看到所有人的填写和排名。</p>
+    </div>
+  </div>
+</div>
+<script>
+function show(which) {
+  document.getElementById('panel-fill').classList.toggle('hidden', which !== 'fill');
+  document.getElementById('panel-result').classList.toggle('hidden', which !== 'result');
+  document.getElementById('tab-fill').classList.toggle('active', which === 'fill');
+  document.getElementById('tab-result').classList.toggle('active', which === 'result');
+}
+</script>
+</body>
+</html>
