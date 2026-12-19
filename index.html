@@ -58,8 +58,23 @@
     <button class="tab" id="tab-result" onclick="show('result')">🏆 看结果</button>
   </div>
   <div class="card" id="panel-fill">
-    <iframe src="https://docs.google.com/forms/d/e/1FAIpQLSciVR4iGdryDZ9XKX5Y72sOs0zgwVR025VoStan8se0HIZyjg/viewform?embedded=true" title="填写竞猜"></iframe>
-    <div class="small">不用登录 · 看不到其他人的答案<br>如果上面没显示，<a href="https://forms.gle/vAe7ypQgY4FA47kL6">点这里填写</a></div>
+    <h2>填写竞猜</h2>
+    <div class="sub">填你的姓名和猜测比分提交即可，看不到其他人的答案。</div>
+    <div style="margin-top:18px">
+      <label style="font-weight:700">姓名 *</label>
+      <input id="f-name" type="text" placeholder="你的名字" style="width:100%;margin-top:8px;padding:14px;font-size:17px;border-radius:12px;border:1px solid #2a4d36;background:#0a1a10;color:#fff">
+    </div>
+    <div style="margin-top:20px">
+      <label style="font-weight:700">主队（阿森纳）进球数 *</label>
+      <div id="f-home" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"></div>
+    </div>
+    <div style="margin-top:20px">
+      <label style="font-weight:700">客队（曼联）进球数 *</label>
+      <div id="f-away" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"></div>
+    </div>
+    <button id="f-submit" onclick="submitGuess()" style="width:100%;margin-top:24px;padding:16px;font-size:19px;font-weight:800;border:0;border-radius:16px;background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;cursor:pointer">提交竞猜</button>
+    <div id="f-msg" class="small"></div>
+    <div class="small">不用登录 · 看不到其他人的答案</div>
   </div>
   <div class="card hidden" id="panel-result">
     <h2>比赛结果</h2>
@@ -78,6 +93,35 @@
   </div>
 </div>
 <script>
+var picks = { home: null, away: null };
+['home','away'].forEach(function(side){
+  var box = document.getElementById('f-' + side);
+  ['0','1','2','3','4','5','6','6+'].forEach(function(v){
+    var b = document.createElement('button');
+    b.textContent = v;
+    b.style.cssText = 'flex:1 0 20%;padding:14px 0;font-size:18px;font-weight:800;border-radius:12px;border:1px solid #2a4d36;background:#12291a;color:#d7ecd9;cursor:pointer';
+    b.onclick = function(){
+      picks[side] = v;
+      Array.prototype.forEach.call(box.children, function(c){ c.style.background = '#12291a'; c.style.color = '#d7ecd9'; });
+      b.style.background = 'linear-gradient(135deg,#22c55e,#15803d)'; b.style.color = '#fff';
+    };
+    box.appendChild(b);
+  });
+});
+function submitGuess() {
+  var name = document.getElementById('f-name').value.trim();
+  var msg = document.getElementById('f-msg');
+  if (!name || picks.home === null || picks.away === null) { msg.textContent = '请填姓名，并点选两队进球数。'; return; }
+  var btn = document.getElementById('f-submit');
+  btn.disabled = true; btn.textContent = '提交中…';
+  var data = new FormData();
+  data.append('entry.1709778183', name);
+  data.append('entry.1597993945', picks.home);
+  data.append('entry.1292863512', picks.away);
+  fetch('https://docs.google.com/forms/d/e/1FAIpQLSciVR4iGdryDZ9XKX5Y72sOs0zgwVR025VoStan8se0HIZyjg/formResponse', { method: 'POST', mode: 'no-cors', body: data })
+    .then(function(){ btn.textContent = '✅ 已提交'; msg.textContent = name + ' 猜 ' + picks.home + ' : ' + picks.away + '，提交成功。赛后点「看结果」。'; })
+    .catch(function(){ btn.disabled = false; btn.textContent = '提交竞猜'; msg.textContent = '提交失败，请检查网络再试。'; });
+}
 function show(which) {
   document.getElementById('panel-fill').classList.toggle('hidden', which !== 'fill');
   document.getElementById('panel-result').classList.toggle('hidden', which !== 'result');
