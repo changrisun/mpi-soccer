@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>货代计价帮手</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#eef2f7;color:#12263a;font-size:17px}
+header{background:#0b2a4a;color:#fff;padding:16px;text-align:center}header h1{margin:0;font-size:24px}header p{margin:4px 0 0;color:#bcd2e8;font-size:14px}
+nav{display:flex;position:sticky;top:0;background:#0b2a4a;z-index:5}nav button{flex:1;background:none;border:none;color:#bcd2e8;font-size:17px;padding:13px 2px;cursor:pointer}nav button.on{color:#fff;border-bottom:4px solid #f97316;font-weight:700}
+main{max-width:760px;margin:0 auto;padding:14px 12px 60px}.tab{display:none}.tab.on{display:block}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(11,42,74,.12)}
+h2{font-size:19px;margin:0 0 12px;color:#0b2a4a}label{display:block;font-size:14px;color:#5a7186;margin:10px 0 4px}
+input,select,textarea{width:100%;font-size:18px;padding:11px;border:1.5px solid #c3d2e0;border-radius:10px;background:#fff}
+.row{display:flex;gap:8px}.row>*{flex:1}.row .narrow{flex:0 0 84px}
+button.btn{background:#f97316;color:#fff;border:none;font-size:17px;font-weight:700;padding:13px 16px;border-radius:11px;cursor:pointer;width:100%;margin-top:12px}
+button.sub{background:#e8eff6;color:#0b2a4a}button.small{width:auto;padding:8px 14px;font-size:15px;margin-top:0}
+.seg{display:flex;gap:8px}.seg button{flex:1;padding:11px;font-size:17px;border-radius:10px;border:1.5px solid #c3d2e0;background:#fff;cursor:pointer}.seg button.on{background:#0b2a4a;color:#fff;font-weight:700}
+.result{background:#fff7ed;border:1.5px solid #fdba74;border-radius:12px;padding:14px;margin-top:14px;line-height:1.9;font-size:17px}
+.result b{color:#c2410c;font-size:20px}.warn{color:#b91c1c;font-weight:700}.ok{color:#15803d;font-weight:700}
+.boxrow{display:flex;gap:6px;margin-bottom:8px;align-items:end}.boxrow>div{flex:1}.boxrow button{flex:0 0 44px;height:46px;border:none;border-radius:10px;background:#fee2e2;color:#b91c1c;font-size:19px;cursor:pointer}
+.item{border-bottom:1px solid #e2e8f0;padding:12px 0}.item:last-child{border-bottom:none}
+.item .t{font-weight:700;font-size:18px}.muted{color:#5a7186;font-size:14px;line-height:1.6}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.actions button,.actions a{padding:8px 14px;border-radius:9px;border:none;background:#e8eff6;color:#0b2a4a;font-size:15px;cursor:pointer;text-decoration:none}
+.actions .danger{background:#fee2e2;color:#b91c1c}
+pre{white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;font-size:15px;line-height:1.7}
+.badge{display:inline-block;background:#0b2a4a;color:#fff;border-radius:6px;padding:1px 8px;font-size:14px;margin-right:6px}
+@media print{header,nav,.noprint{display:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<header><h1>货代计价帮手</h1><p>计费重 · 报价 · 运单 · 航司目录（数据只存在你自己的浏览器）</p></header>
+<nav>
+<button data-tab="calc" class="on">计算</button><button data-tab="quote">报价</button><button data-tab="history">历史</button><button data-tab="awb">运单</button><button data-tab="airlines">航司</button>
+</nav>
+<main>
+<section id="tab-calc" class="tab on">
+<div class="card"><h2>计费重计算</h2>
+<label>尺寸单位</label><div class="seg"><button id="unitIn" class="on">英寸 inch（÷166）</button><button id="unitCm">厘米 cm（÷6000）</button></div>
+<div id="boxes" style="margin-top:14px"></div>
+<button class="btn sub" id="addBox">＋ 加一种箱型</button>
+<div class="row"><div><label>实重</label><input id="actualW" type="number" inputmode="decimal" placeholder="0"></div>
+<div class="narrow"><label>单位</label><select id="actualUnit"><option value="kg">公斤</option><option value="lb">磅</option></select></div></div>
+<label>计费重进位（自选，默认关闭）</label>
+<select id="roundStep"><option value="0">不进位</option><option value="0.1">进位到 0.1 公斤</option><option value="0.5">进位到 0.5 公斤</option><option value="1">进位到 1 公斤</option></select>
+<div class="result" id="calcResult">填入尺寸后自动计算</div>
+<button class="btn" id="toQuote">用计费重去报价 →</button>
+<p class="muted">公式：英寸 长×宽×高÷166＝磅，÷2.2 换公斤；厘米 长×宽×高÷6000＝公斤，×2.2 换磅。计费重取体积重与实重较大者。</p>
+</div></section>
+
+<section id="tab-quote" class="tab">
+<div class="card"><h2>报价</h2>
+<label>客户</label><input id="qCustomer" placeholder="客户名称">
+<div class="row"><div><label>航线</label><input id="qRoute" placeholder="如 LAX-PVG"></div><div><label>航司</label><input id="qAirline" placeholder="如 CK"></div></div>
+<div class="row"><div><label>时效</label><input id="qTransit" placeholder="如 直飞/2-3天"></div><div><label>有效期</label><input id="qValid" placeholder="如 2027-01-31"></div></div>
+<div class="row"><div><label>计费重（公斤）</label><input id="qKg" type="number" inputmode="decimal"></div>
+<div><label>单价（每公斤）</label><input id="qPrice" type="number" inputmode="decimal"></div>
+<div class="narrow"><label>币种</label><select id="qCur"><option>USD</option><option>CNY</option></select></div></div>
+<h2 style="margin-top:18px">附加费</h2><div id="surcharges"></div>
+<div class="actions" id="tplBtns"></div>
+<button class="btn sub" id="addSur">＋ 加一笔附加费</button>
+<div class="result" id="quoteResult"></div>
+</div>
+<div class="card"><h2>报价人（自己填，只存本机）</h2>
+<div class="row"><div><label>姓名</label><input id="pName"></div><div><label>公司</label><input id="pCompany"></div><div><label>电话</label><input id="pPhone"></div></div>
+</div>
+<div class="card"><h2>报价文本</h2><pre id="quoteTextCn"></pre>
+<button class="btn" id="copyCn">复制中文报价</button>
+<pre id="quoteTextEn" style="margin-top:14px"></pre>
+<button class="btn" id="copyEn">复制英文报价 Copy English</button>
+<div class="row noprint"><button class="btn sub" id="shareBtn">分享</button><button class="btn sub" id="printBtn">打印</button></div>
+<button class="btn" id="saveQuote">保存到历史报价</button>
+</div>
+<div class="card"><h2>附加费模板（可编辑）</h2><div id="tplEdit"></div>
+<button class="btn sub" id="saveTpl">保存模板</button></div>
+</section>
+
+<section id="tab-history" class="tab"><div class="card"><h2>历史报价</h2>
+<input id="histSearch" placeholder="搜索客户 / 航线 / 航司"><div id="histList"></div></div></section>
+
+<section id="tab-awb" class="tab">
+<div class="card"><h2>运单收藏</h2>
+<label>运单号（如 999-12345675）</label><input id="awbInput" placeholder="输入运单号自动识别航司">
+<div id="awbInfo" class="result" style="display:none"></div>
+<label>备注</label><input id="awbNote" placeholder="客户 / 货物 / 目的港…">
+<button class="btn" id="saveAwb">收藏运单</button></div>
+<div class="card"><h2>我的运单</h2><input id="awbSearch" placeholder="搜索运单号 / 备注 / 航司">
+<label><input type="checkbox" id="showArchived" style="width:auto"> 显示已到港归档</label>
+<div id="awbList"></div></div></section>
+
+<section id="tab-airlines" class="tab"><div class="card"><h2>航司目录（<span id="airCount"></span> 家）</h2>
+<input id="airSearch" placeholder="搜索前缀 / 代码 / 名称，如 999、CA、国航"><div id="airList"></div></div></section>
+</main>
+<script>
+"use strict";
+const AIRLINES=[
+["001","AA","American Airlines","https://www.aacargo.com/AACargo/tracking"],["003","2C","CMA CGM Air Cargo","https://pathfinder.digitalfactory.aero/#/"],["006","DL","Delta Air Lines","https://www.deltacargo.com/Cargo/"],["014","AC","Air Canada","https://www.aircanada.com/cargo/tracking"],["016","UA","United Airlines Cargo","https://unitedcargo.com/OurNetwork/TrackingCargo1512/Tracking.jsp"],["018","HO","Juneyao Air","http://cargo.juneyaoair.com/Index_en.aspx"],["020","LH","Lufthansa Cargo AG","http://lufthansa-cargo.com/eservices/etracking"],["023","FX","Fedex","https://www.fedex.com/apps/fedextrack/"],["027","AS","Alaska Airlines","https://alaska-icargo.ibsplc.aero/icargoportal/portal/trackshipments?&trkTxnValue=027-"],["043","KA","Dragonair","https://www.cathaypacificcargo.com/en-us/manageyourshipment/trackyourshipment.aspx"],
+["044","AR","Aerolineas Argentinas","http://cargo.aerolineas.com.ar/en-us"],["045","LA","LAN Airlines (LATAM)","http://www.lancargo.com/"],["047","TP","TAP Air Portugal","https://www.tapcargo.com/en"],["050","OA","Olympic Airways","https://www.olympicair.com/en/Info/Cargo"],["053","EI","Aer Lingus Cargo","https://www.iagcargo.com/en/home"],["055","AZ","ITA Airways Cargo (Alitalia)","https://booking.ita-airways-cargo.com/#/trackAndTrace"],["057","AF","Air France","https://www.afklcargo.com/mycargo/shipment/singlesearch"],["061","HM","Air Seychelles","https://www.airseychelles.com/en/air-seychelles-find-flights/cargo-tracking"],["064","OK","Czech Airlines","https://www.skyteam.com/en/cargo/track-shipment/"],["065","SV","Saudi Arabian Airlines","https://www.saudiacargo.com/Home.aspx"],
+["071","ET","Ethiopian Airlines","https://cargo.ethiopianairlines.com/"],["072","GF","Gulf Air","https://www.gulfair.com/cargo"],["074","KL","KLM Cargo","https://www.afklcargo.com/mycargo/shipment/singlesearch"],["075","IB","Iberia","https://www.iagcargo.com/"],["076","ME","Middle East Airlines","https://www.mea.com.lb/english/Plan-and-Book/Cargo"],["077","MS","Egyptair","http://egyptair-cargo.com/home.htm"],["079","PR","Philippine Airlines","https://cargo.pal.com.ph/Account/PRLogin.cshtml#tracking"],["080","LO","LOT Polish Airlines","https://cargo-tracking.lot.com/"],["081","QF","Qantas Airways","https://freight.qantas.com/online-tracking.html"],["082","SN","Brussels Airlines","https://www.freight.aero/tracking.asp"],
+["083","SA","South African Airways","https://www.flysaa.com/about-us/leading-carrier/saa-cargo/track-a-shipment"],["086","NZ","Air New Zealand","https://www.airnewzealandcargo.com/"],["091","I5","AirAsia India","https://airasiaindia.cargoflash.com/Tracking/AWB"],["096","IR","Iran Air","https://www.freight.aero/tracking.asp"],["098","AI","Air India","https://www.airindia.com/in/en/book/cargo/cargo-tracking.html"],["105","AY","Finnair","https://cargo.finnair.com/api/offerandorder/#/home/find-offer"],["106","BW","Caribbean Airlines","https://cargo.caribbean-airlines.com/#/track"],["108","FI","Icelandair","http://www.icelandaircargo.com/tools/track-and-trace/"],["112","CK","中国货运航空 China Cargo Airlines","http://cargo2.ceair.com/mu/"],["114","LY","EL AL","https://www.elal.com/en/Cargo/Pages/Online-Tracking.aspx"],
+["115","JU","Air Serbia (JAT)","https://www.freight.aero/tracking.asp"],["117","SK","SAS-Scandinavian Airlines System","https://www.sascargo.com/en/Booking/Track-Shipment"],["118","DT","TAAG-Angola Airlines","https://www.freight.aero/tracking.asp"],["124","AH","Air Algerie","https://www.freight.aero/tracking.asp"],["125","BA","British Airways","https://www.iagcargo.com/en/home"],["126","GA","Garuda Indonesia","http://cargo.garuda-indonesia.com/"],["127","G3","Gol Airlines (VRG Linhas Aéreas)","https://servicos.gollog.com.br/app/site/tracking"],["129","MP","Martinair Cargo","https://www.afklcargo.com/mycargo/shipment/singlesearch"],["130","5F","Fly One","https://pathfinder.digitalfactory.aero/"],["131","JL","Japan Airlines","http://www.jal.co.jp/en/jalcargo/inter/awb/"],
+["134","AV","Avianca Cargo","https://www.aviancacargo.com/"],["139","AM","Aeromexico Cargo","https://www.skyteam.com/en/cargo/track-shipment/"],["140","LI","LIAT Airlines","http://www.liat.com/navSource.html?page_id=159"],["141","FZ","flydubai cargo","https://prdonofz.accelya.io/app/offerandorder/#/home/find-offer"],["142","KF","Air Belgium","https://pathfinder.digitalfactory.aero/"],["145","UC","LAN Chile Cargo","http://www.lancargo.com/"],["147","AT","Royal Air Maroc","https://cargo.royalairmaroc.com/web/guest/shipment-tracking"],["155","ES","DHL Aviation","https://aviationcargo.dhl.com/"],["157","QR","Qatar Airways","https://www.qrcargo.com/s/track-your-shipment"],["160","CX","国泰货运 Cathay Pacific Airways","http://www.cathaypacificcargo.com/usrapps/eServices/track/track.aspx"],
+["172","CV","Cargolux Airlines","https://www.cargolux.com/track-and-Trace"],["176","EK","Emirates","http://www.skycargo.com/"],["180","KE","大韩航空 Korean Air","http://cargo.koreanair.com/"],["186","SW","Air Namibia","https://www.strike.aero/"],["189","JX","Starlux Cargo","https://www.starluxcargo.com/"],["199","TU","Tunisair","http://prdcgotu.mercator.com/skychain/app?service=page/nwp:Trackshipmt"],["203","5J","Cebu Air","https://cebu.smartkargo.com/"],["205","NH","ANA All Nippon Cargo","https://www.anacargo.jp/en/int/"],["214","PK","Pakistan Int'l Airlines","https://www.freight.aero/tracking.asp"],["217","TG","Thai Airways","https://chorus.thaicargo.com/skychain/app?service=page/nwp:Trackshipmt"],
+["229","KU","Kuwait Airways","https://www.kuwaitairways.com/en/cargo/tracking"],["230","CM","Copa Airlines Cargo","http://www.copacargo.com/"],["232","MH","Malaysian Airline System","http://www.maskargo.com/"],["233","CP","MSC Air Cargo","https://www.mscaircargo.com/en/tracking"],["235","TK","Turkish Airlines","https://www.turkishcargo.com/en/online-services/shipment-tracking"],["239","MK","Air Mauritius","https://www.airmauritius.com/cargo/track-shipment"],["242","4E","Stabo Air","https://www.freight.aero/tracking.asp"],["244","TN","Air Tahiti Nui","https://www.airtahitinui.com/nz-en/online-cargo-tracking"],["250","HY","Uzbekistan Airways","https://ebooking.champ.aero/trace/HY/trace.asp"],["254","0J","Jet Club","http://www.strike.aero/"],
+["258","MD","Air Madagascar","https://md.margo.aero/MargoAWB/awb/tracking/mainPage"],["260","FJ","Fiji Airways","https://track.champ.aero/fj"],["262","U6","Ural Airlines Cargo","https://cargo.uralairlines.ru/en/services/tracking/"],["284","W6","Wizz Air","http://www.utl-log.com/waybill"],["288","LD","Air Hong Kong","http://www.hactl.com/en-US/Home.aspx"],["297","CI","中华航空 China Airlines","https://icargowebportal.china-airlines.com/icargoneoportal/app/main/#/app"],["301","5S","Global Aviation and Services","https://globalairt.com/cargo/"],["302","OO","Sky West Airlines","https://www.deltacargo.com/Cargo/"],["312","6E","IndiGo CarGo","https://6ecargo.goindigo.in/FrmAWBTracking.aspx"],["321","QP","Starlight Airlines","http://www.starlightairline.com/track_shipment.aspx"],
+["328","DY","Norwegian Air Shuttle","https://www.norwegiancargo.com/"],["331","S4","SATA International","http://www.sata.pt/en/other-services/cargo-tracking"],["345","NC","Northern Air Cargo / Stratair","https://www.stratair.net/shipment-tracking/"],["354","CO","Cobaltair","http://www.aiacargo.com/"],["355","E7","Estafeta Carga Aerea","http://www.estafeta.com/services/cargo/air-cargo/tracking.aspx"],["356","C8","Cargolux Italia","https://www.cargolux.com/track-and-Trace"],["369","5Y","Atlas Air","https://www.atlasair.com/"],["375","3K","Jetstar Asia Airways","http://jetstar.cargovision.ca/"],["378","KX","Cayman Airways","http://www.newcaymancargo.com/"],["390","A3","Aegean Airlines","http://en.aegeanair.com/travel-information/cargo-services/"],
+["403","PO","Polar Air Cargo","http://www.polaraircargo.com/"],["406","5X","UPS Air Cargo","https://www.ups.com/aircargo/using/services/actracking/actracking.html"],["416","N8","National Air Cargo","https://www.nationalaircargo.com/track/"],["423","ER","DHL Aviation/DHL Airways","https://aviationcargo.dhl.com/"],["439","ZI","Aigle Azur","http://www.network-airline.com/"],["456","CB","TransCaribbean Cargo","https://www.tccargo.us/en/tracking-2/"],["459","WB","RwandAir","https://www.rwandair.com/business-solutions/cargo-tracking/"],["462","XL","LAN Ecuador","http://www.lancargo.com/"],["465","KC","Air Astana","https://www.freight.aero/tracking.asp"],["473","SE","XL Airways France","https://www.wfs.aero/tracking-page/"],
+["479","ZH","深圳航空 Shenzhen Airlines","https://cargo.shenzhenair.com/"],["485","8V","Astral Aviation","https://network-airline.com/"],["489","W8","Cargojet Airways","https://apps.cargojet.com/ords/f?p=102:857"],["490","HC","Air Senegal","https://airsenegal.smartkargo.com/Login.aspx"],["501","7L","Silk Way West Airlines","http://www.silkwaywest.com/"],["503","CD","Corendon Airlines","https://pathfinder.digitalfactory.aero/"],["506","N0","Norse Atlantic Airways","https://norsetracking.awery.com/"],["508","QJ","Jet Airways Inc.","http://www.jet-airways.com/"],["510","VZ","Airclass Lineas Aereas","https://www.freight.aero/tracking.asp"],["512","RJ","Royal Jordanian","http://rj-cargo.com/track-and-trace"],
+["514","G9","Air Arabia","https://airarabia-g9.ibsplc.aero/icargoneoportal/app/main/#/app"],["526","WN","Southwest Airlines","https://www.swacargo.com/swacargo_com_ui/manage/tracking"],["536","Z0","Norse Atlantic UK","https://norsetracking.awery.com/"],["537","W5","Mahan Airlines","http://mahan-cargo.com/en/#Page6"],["542","T5","Turkmenistan Airlines","https://tua-cargo.crane.aero/cargo-tracking"],["543","JK","Aerolinea Del Caribe / Aercaribe","https://pathfinder.digitalfactory.aero/#/"],["549","M3","ABSA Cargo Airline / LATAM Cargo Brasil","http://www.latamcargo.com/"],["555","SU","Aeroflot","https://www.skyteam.com/en/cargo/track-shipment/"],["566","PS","Ukraine Int'l Airlines","https://www.freight.aero/tracking.asp"],["572","9U","Air Moldova","http://www.airmoldova.md/cargo-check-en/"],
+["574","4W","Allied Air","https://nastracking.awery.com/"],["575","7C","Coyne Airways","http://www.coyneair.com/"],["576","KY","Skylease Cargo","http://www.skyleasecargo.com/"],["577","AD","Azul Cargo Domestic","https://www.azulcargoexpress.com.br/Rastreio/Rastreio"],["580","RU","AirBridge Cargo","https://www.airbridgecargo.com/en"],["585","2Y","My Indo Airlines","https://www.myindoairlines.com/"],["596","DD","Nok Air","https://pathfinder.digitalfactory.aero/"],["603","UL","SriLankan Cargo","https://srilankancargo.ibsplc.aero/icargoneoportal/app/main/#/app"],["607","EY","ETIHAD Airways","http://www.etihadcargo.com/"],["612","TB","TUI Airlines","https://pathfinder.digitalfactory.aero/"],
+["615","QY","DHL Aviation / European Air Transport","https://aviationcargo.dhl.com/"],["618","SQ","Singapore Airlines","https://www.siacargo.com/e-services/quicksearch_public/"],["622","MO","Calm Air","https://cargo.calmair.com/WebContent/EN/CargoTracking"],["623","FB","Bulgaria Air","https://dcbi.aero/service/track-trace/"],["630","DK","Sunclass Airlines","https://pathfinder.digitalfactory.aero/"],["631","GL","Air Greenland","https://www.airgreenland.com/cargo/tracking-awb/"],["635","IY","Yemenia Yemen Airways","https://yemenia.com/cargo"],["636","BP","Air Botswana","https://www.freight.aero/tracking.asp"],["643","KM","Air Malta","https://www.freight.aero/tracking.asp"],["649","TS","Air Transat","https://pathfinder.digitalfactory.aero/"],
+["657","BT","Air Baltic","https://www.airbaltic.com/en/cargo/online-services"],["658","X8","Airmax Cargo","http://www.airmaxcargo.com.pe/AirsisWeb/tracking.xhtml"],["672","BI","Royal Brunei Airlines","https://www.flyroyalbrunei.com/rba/cargospot/"],["675","NX","Air Macau","https://www.infoccsp.com/iportal/DefaultEN.aspx"],["687","KH","Aloha Air Cargo","http://www.alohaaircargo.com/shipment-tracking/"],["695","BR","长荣航空 Eva Airways","https://www.brcargo.com/NEC_WEB/Tracking/QuickTracking/Index"],["700","5C","Challenge Airlines IL","https://www.challenge-group.com/tracking/"],["703","NO","Neos SPA","https://world-cs.de/"],["706","KQ","Kenya Airways","http://www.kqcargo.com/"],["716","MB","MNG Airlines","https://www.mngairlines.com/"],
+["724","LX","Swiss","https://tools.swissworldcargo.com/en/track_n_trace"],["731","MF","厦门航空 XiamenAir","https://cargo.xiamenair.com/Cargo/English/Search.html?status=1"],["737","SP","SATA Air Acores","http://www.sata.pt/en/other-services/cargo-tracking"],["738","VN","Vietnam Airlines","https://track.champ.aero/vn"],["744","X7","Challenge Airlines BE","https://www.challenge-group.com/tracking/"],["752","X6","Challenge Airlines MT","https://www.challenge-group.com/tracking/"],["756","3V","ASL Airlines Belgium","https://www.aslairlines.be/"],["762","DI","Norwegian Air UK","https://www.norwegiancargo.com/"],["771","J2","Azerbaijan Airlines","https://www.azal.az/en/information/cargo/"],["774","FM","Shanghai Airlines","http://cargo2.ceair.com/mu/"],
+["781","MU","China Eastern Airlines","http://cargo2.ceair.com/mu/"],["783","E9","Iberojet / Evelop Airlines","https://pathfinder.digitalfactory.aero/"],["784","CZ","中国南方航空 China Southern Airlines","https://tang.csair.com/EN/WebFace/Tang.WebFace.Cargo/AgentAwbBrower.aspx?lan=en-us"],["803","AE","Mandarin Airlines","http://www.mandarin-airlines.com/cargo_new/index.htm"],["806","7C","Jeju Air","https://cargo.jejuair.net/cargo/main.do"],["807","AK","AirAsia Berhad","https://airasia.smartkargo.com/FrmAWBTracking.aspx"],["810","M6","Amerijet International","https://www.amerijet.com/"],["826","GS","TianJin Airlines","https://www.hnacargo.com/Portal2/AwbSearch.aspx"],["827","R4","RUS (Reliable Unique Services) Aviation","http://www.rusaviation.com/#e&tracking&"],["828","RH","Hong Kong Air Cargo","https://www.hkaircargo.com/"],
+["829","PG","Bangkok Airways","https://pg-icargo.ibsplc.aero/icargoportal/portal/trackshipments?&trkTxnValue=829-"],["831","OU","Croatia Airlines","https://www.freight.aero/tracking.asp"],["832","GB","ABX Air","http://www.stratair.net/#!/tracking/"],["838","WS","Westjet Cargo","https://cargo.westjet.com/Tracking.aspx?Culture=EN"],["843","D7","AirAsia","https://airasia.smartkargo.com/FrmAWBTracking.aspx"],["851","HX","Hong Kong Airlines","https://www.hkaircargo.com/"],["865","M7","MASAir","https://masair.smartkargo.com/Login.aspx"],["871","Y8","中国邮政航空 Suparana / Jinpeng / Yangtze River Express Airlines","https://www.hnacargo.com/Portal2/AwbSearch.aspx"],["873","6R","AeroUnion","https://www.aviancacargomexico.com/icargoauportal/portal/loginFlow"],["876","3U","四川航空 Sichuan Airlines","https://cargonest.sal-sichuanair.com/login"],
+["880","HU","Hainan Airlines","https://www.hnacargo.com/Portal2/Index.aspx"],["881","DE","Condor Flugdienst","https://pathfinder.digitalfactory.aero/"],["901","B1","TAB Transportes Aereos Bolivianos","https://www.tabairlines.com/"],["910","WY","Oman Air","https://omanair.smartkargo.com/"],["921","O3","SF Airlines","https://www.sf-airlines.com/sfa/en/index.html"],["923","SS","Corsair","https://pathfinder.digitalfactory.aero/"],["932","VS","Virgin Atlantic","https://www.virginatlanticcargo.com/gb/en.html"],["933","KZ","Nippon Cargo Airlines","https://www.nca.aero/e/index.html"],["936","D0","DHL Aviation","https://aviationcargo.dhl.com/"],["946","V4","Vensecar Internacional","https://aviationcargo.dhl.com/aviationcargo/"],
+["957","JJ","LATAM Airlines Brasil / TAM Linhas Aereas","https://www.latamcargo.com/en/trackshipment"],["960","OV","Estonian Air","http://www.sychene.com/Tracking.aspx"],["961","LQ","Lanmei Airlines","https://corp.cambodia-airports.aero/en/cargo/phnom-penh-cargo-tracking"],["976","L7","LATAM Cargo Colombia","https://www.latamcargo.com/en/trackshipment"],["978","VJ","Vietjet","https://cargo.vietjetair.com/"],["985","L7","LATAM Cargo Colombia","https://www.latamcargo.com/en/trackshipment"],["988","OZ","Asiana Airlines","https://www.asianacargo.com/tracking/viewTraceAirWaybill.do"],["994","KJ","Air Incheon","https://cargoportal.airincheon.co.kr/tracking/viewTraceAirWaybill.do"],["996","UX","Air Europa Cargo","https://www.uxtracking.com/tracking.asp"],["997","BG","Biman Bangladesh","https://www.freight.aero/tracking.asp"],
+["999","CA","中国国际货运航空 Air China Cargo","https://www.airchinacargo.com"]
+];
+const DEFAULT_TEMPLATES=[{name:"燃油费",mode:"perKg",rate:0},{name:"安检费",mode:"perKg",rate:0},{name:"提货费",mode:"fixed",rate:0},{name:"运单费",mode:"fixed",rate:0}];
+/* 纯计算函数（公式与原帮手一致） */
+function calcCargo(boxes,unit,actual,actualUnit,roundStep){
+  let vol=0,pieces=0;
+  for(const b of boxes){const v=(+b.l||0)*(+b.w||0)*(+b.h||0)*(+b.qty||0);vol+=v;pieces+=(+b.qty||0);}
+  let volKg,volLb,cbm,cuft;
+  if(unit==="in"){volLb=vol/166;volKg=volLb/2.2;cbm=vol*0.000016387064;cuft=vol/1728;}
+  else{volKg=vol/6000;volLb=volKg*2.2;cbm=vol/1000000;cuft=cbm*35.3146667;}
+  const actualKg=actualUnit==="lb"?(+actual||0)/2.2:(+actual||0);
+  const actualLb=actualUnit==="lb"?(+actual||0):(+actual||0)*2.2;
+  let chargeKg=Math.max(volKg,actualKg);
+  const rawChargeKg=chargeKg;
+  if(roundStep>0)chargeKg=Math.ceil(chargeKg/roundStep-1e-9)*roundStep;
+  return{pieces,volKg,volLb,actualKg,actualLb,rawChargeKg,chargeKg,chargeLb:chargeKg*2.2,cbm,cuft,density:cbm>0?actualKg/cbm:0};
+}
+function quoteTotal(kg,price,surcharges){
+  const freight=(+kg||0)*(+price||0);let surTotal=0;const lines=[];
+  for(const s of surcharges){const amt=s.mode==="perKg"?(+s.rate||0)*(+kg||0):(+s.rate||0);surTotal+=amt;lines.push({name:s.name,mode:s.mode,rate:+s.rate||0,amount:amt});}
+  return{freight,surTotal,total:freight+surTotal,lines};
+}
+function awbCheck(raw){
+  const d=String(raw||"").replace(/\D/g,"");
+  if(d.length!==11)return{valid:false,complete:false,digits:d};
+  const serial=d.slice(3,10),check=+d[10];
+  return{valid:(+serial)%7===check,complete:true,digits:d,prefix:d.slice(0,3),formatted:d.slice(0,3)+"-"+d.slice(3),expected:(+serial)%7};
+}
+function findAirline(prefix){const a=AIRLINES.find(x=>x[0]===prefix);return a?{prefix:a[0],code:a[1],name:a[2],url:a[3]}:null;}
+if(typeof module!=="undefined"&&module.exports){module.exports={AIRLINES,DEFAULT_TEMPLATES,calcCargo,quoteTotal,awbCheck,findAirline};}
+/* 界面逻辑 */
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem("fc_"+k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{localStorage.setItem("fc_"+k,JSON.stringify(v));}catch(e){}}};
+const fmt=(n,d=2)=>(+n||0).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let unit="in",boxes=[{l:"",w:"",h:"",qty:1}],surcharges=[],templates=store.get("templates",DEFAULT_TEMPLATES);
+let history=store.get("history",[]),awbs=store.get("awbs",[]),lastCalc=null;
+
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.id==="tab-"+b.dataset.tab));
+  window.scrollTo(0,0);
+});
+function showTab(name){document.querySelector(`nav button[data-tab="${name}"]`).click();}
+
+/* 计算 */
+function renderBoxes(){
+  $("boxes").innerHTML=boxes.map((b,i)=>`<div class="boxrow">
+    ${["l","w","h","qty"].map((f,j)=>`<div><label>${["长","宽","高","件数"][j]}</label><input type="number" inputmode="decimal" data-i="${i}" data-f="${f}" value="${esc(b[f])}"></div>`).join("")}
+    <button data-del="${i}" title="删除">×</button></div>`).join("");
+  $("boxes").querySelectorAll("input").forEach(inp=>inp.oninput=()=>{boxes[inp.dataset.i][inp.dataset.f]=inp.value;updateCalc();});
+  $("boxes").querySelectorAll("[data-del]").forEach(btn=>btn.onclick=()=>{boxes.splice(+btn.dataset.del,1);if(!boxes.length)boxes=[{l:"",w:"",h:"",qty:1}];renderBoxes();updateCalc();});
+}
+function updateCalc(){
+  $("unitIn").classList.toggle("on",unit==="in");$("unitCm").classList.toggle("on",unit==="cm");
+  const r=calcCargo(boxes,unit,$("actualW").value,$("actualUnit").value,+$("roundStep").value);
+  lastCalc=r;
+  $("calcResult").innerHTML=
+    `总件数：${r.pieces} 件<br>体积重：<b>${fmt(r.volKg)} 公斤</b>（${fmt(r.volLb,1)} 磅）<br>`+
+    `实重：${fmt(r.actualKg)} 公斤（${fmt(r.actualLb,1)} 磅）<br>`+
+    `计费重：<b>${fmt(r.chargeKg)} 公斤</b>（${fmt(r.chargeLb,1)} 磅）${+$("roundStep").value>0?`<br><span class="muted">已按 ${$("roundStep").value} 公斤进位（进位前 ${fmt(r.rawChargeKg)} 公斤）</span>`:""}<br>`+
+    `总体积：${fmt(r.cbm,3)} CBM（${fmt(r.cuft,2)} 立方英尺）<br>密度（实重）：${r.density?fmt(r.density,1)+" 公斤/CBM":"—"}`;
+  store.set("calcDraft",{unit,boxes,actualW:$("actualW").value,actualUnit:$("actualUnit").value,roundStep:$("roundStep").value});
+}
+$("unitIn").onclick=()=>{unit="in";updateCalc();};
+$("unitCm").onclick=()=>{unit="cm";updateCalc();};
+$("addBox").onclick=()=>{boxes.push({l:"",w:"",h:"",qty:1});renderBoxes();updateCalc();};
+["actualW","actualUnit","roundStep"].forEach(id=>$(id).oninput=updateCalc);
+$("toQuote").onclick=()=>{if(lastCalc)$("qKg").value=fmt(lastCalc.chargeKg).replace(/,/g,"");updateQuote();showTab("quote");};
+
+/* 报价 */
+const qFields=["qCustomer","qRoute","qAirline","qTransit","qValid","qKg","qPrice","qCur","pName","pCompany","pPhone"];
+function renderSurcharges(){
+  $("surcharges").innerHTML=surcharges.map((s,i)=>`<div class="boxrow">
+    <div style="flex:1.4"><label>名称</label><input data-i="${i}" data-f="name" value="${esc(s.name)}"></div>
+    <div><label>计法</label><select data-i="${i}" data-f="mode"><option value="perKg" ${s.mode==="perKg"?"selected":""}>每公斤</option><option value="fixed" ${s.mode==="fixed"?"selected":""}>固定金额</option></select></div>
+    <div><label>金额/单价</label><input type="number" inputmode="decimal" data-i="${i}" data-f="rate" value="${esc(s.rate)}"></div>
+    <button data-del="${i}">×</button></div>`).join("")||'<p class="muted">暂无附加费，点下方模板或「加一笔」添加</p>';
+  $("surcharges").querySelectorAll("input,select").forEach(el=>el.oninput=()=>{surcharges[el.dataset.i][el.dataset.f]=el.value;updateQuote();});
+  $("surcharges").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{surcharges.splice(+b.dataset.del,1);renderSurcharges();updateQuote();});
+}
+function renderTemplates(){
+  $("tplBtns").innerHTML=templates.map((t,i)=>`<button data-tpl="${i}">＋${esc(t.name)}</button>`).join("");
+  $("tplBtns").querySelectorAll("[data-tpl]").forEach(b=>b.onclick=()=>{const t=templates[+b.dataset.tpl];surcharges.push({name:t.name,mode:t.mode,rate:t.rate});renderSurcharges();updateQuote();});
+  $("tplEdit").innerHTML=templates.map((t,i)=>`<div class="boxrow">
+    <div style="flex:1.4"><label>名称</label><input data-i="${i}" data-f="name" value="${esc(t.name)}"></div>
+    <div><label>计法</label><select data-i="${i}" data-f="mode"><option value="perKg" ${t.mode==="perKg"?"selected":""}>每公斤</option><option value="fixed" ${t.mode==="fixed"?"selected":""}>固定金额</option></select></div>
+    <div><label>默认单价</label><input type="number" inputmode="decimal" data-i="${i}" data-f="rate" value="${esc(t.rate)}"></div></div>`).join("");
+}
+$("addSur").onclick=()=>{surcharges.push({name:"",mode:"fixed",rate:""});renderSurcharges();updateQuote();};
+$("saveTpl").onclick=()=>{templates=[...$("tplEdit").querySelectorAll(".boxrow")].map(row=>{const o={};row.querySelectorAll("input,select").forEach(el=>o[el.dataset.f]=el.value);o.rate=+o.rate||0;return o;});store.set("templates",templates);renderTemplates();alert("模板已保存");};
+function quoteData(){const o={};qFields.forEach(id=>o[id]=$(id).value);o.surcharges=surcharges;return o;}
+function quoteTexts(){
+  const q=quoteData(),kg=+$("qKg").value||0,price=+$("qPrice").value||0,cur=$("qCur").value;
+  const t=quoteTotal(kg,price,surcharges);
+  const surCn=t.lines.filter(l=>l.name).map(l=>`  ${l.name}：${l.mode==="perKg"?fmt(l.rate)+" "+cur+"/公斤 × "+fmt(kg)+" 公斤 = ":""}${fmt(l.amount)} ${cur}`).join("\n");
+  const surEn=t.lines.filter(l=>l.name).map(l=>`  ${l.name}: ${l.mode==="perKg"?fmt(l.rate)+" "+cur+"/kg x "+fmt(kg)+" kg = ":""}${fmt(l.amount)} ${cur}`).join("\n");
+  const who=[q.pName,q.pCompany,q.pPhone].filter(Boolean).join(" / ");
+  const cn=[`报价${q.qCustomer?"（"+q.qCustomer+"）":""}`,
+    q.qRoute?`航线：${q.qRoute}`:"",q.qAirline?`航司：${q.qAirline}`:"",q.qTransit?`时效：${q.qTransit}`:"",
+    `计费重：${fmt(kg)} 公斤`,`运费单价：${fmt(price)} ${cur}/公斤`,`运费：${fmt(t.freight)} ${cur}`,
+    surCn?"附加费：\n"+surCn:"",`总价：${fmt(t.total)} ${cur}`,
+    q.qValid?`有效期：${q.qValid}`:"",who?`报价人：${who}`:""].filter(Boolean).join("\n");
+  const en=[`Quotation${q.qCustomer?" ("+q.qCustomer+")":""}`,
+    q.qRoute?`Route: ${q.qRoute}`:"",q.qAirline?`Airline: ${q.qAirline}`:"",q.qTransit?`Transit time: ${q.qTransit}`:"",
+    `Chargeable weight: ${fmt(kg)} kg`,`Rate: ${fmt(price)} ${cur}/kg`,`Freight: ${fmt(t.freight)} ${cur}`,
+    surEn?"Surcharges:\n"+surEn:"",`Total: ${fmt(t.total)} ${cur}`,
+    q.qValid?`Valid until: ${q.qValid}`:"",who?`Quoted by: ${who}`:""].filter(Boolean).join("\n");
+  return{cn,en,t};
+}
+function updateQuote(){
+  const{kg}= {kg:+$("qKg").value||0};const{cn,en,t}=quoteTexts();const cur=$("qCur").value;
+  $("quoteResult").innerHTML=`运费：${fmt(t.freight)} ${cur}<br>附加费合计：${fmt(t.surTotal)} ${cur}<br>总价：<b>${fmt(t.total)} ${cur}</b>`;
+  $("quoteTextCn").textContent=cn;$("quoteTextEn").textContent=en;
+  store.set("quoteDraft",quoteData());
+}
+qFields.forEach(id=>$(id).oninput=updateQuote);
+async function copyText(txt,btn){try{await navigator.clipboard.writeText(txt);}catch(e){const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();}if(btn){const o=btn.textContent;btn.textContent="已复制 ✓";setTimeout(()=>btn.textContent=o,1500);}}
+$("copyCn").onclick=e=>copyText(quoteTexts().cn,e.target);
+$("copyEn").onclick=e=>copyText(quoteTexts().en,e.target);
+$("shareBtn").onclick=async()=>{const txt=quoteTexts().cn;if(navigator.share){try{await navigator.share({title:"报价",text:txt});}catch(e){}}else copyText(txt,$("shareBtn"));};
+$("printBtn").onclick=()=>window.print();
+$("saveQuote").onclick=()=>{const q=quoteData();q.id=Date.now();q.date=new Date().toISOString().slice(0,10);q.total=quoteTexts().t.total;history.unshift(q);store.set("history",history);renderHistory();alert("已保存到历史报价");};
+
+/* 历史 */
+function renderHistory(){
+  const kw=$("histSearch").value.trim().toLowerCase();
+  const list=history.filter(h=>!kw||[h.qCustomer,h.qRoute,h.qAirline].join(" ").toLowerCase().includes(kw));
+  $("histList").innerHTML=list.map(h=>`<div class="item"><div class="t">${esc(h.qCustomer||"（无客户名）")} · ${esc(h.qRoute||"")} ${esc(h.qAirline||"")}</div>
+    <div class="muted">${esc(h.date)}｜计费重 ${esc(h.qKg)} 公斤｜单价 ${esc(h.qPrice)} ${esc(h.qCur)}/公斤｜总价 ${fmt(h.total)} ${esc(h.qCur)}${h.qValid?"｜有效期 "+esc(h.qValid):""}</div>
+    <div class="actions"><button data-load="${h.id}">复制再报价</button><button class="danger" data-del="${h.id}">删除</button></div></div>`).join("")||'<p class="muted">暂无历史报价</p>';
+  $("histList").querySelectorAll("[data-load]").forEach(b=>b.onclick=()=>{const h=history.find(x=>x.id==b.dataset.load);if(!h)return;qFields.forEach(id=>{if(h[id]!==undefined)$(id).value=h[id];});surcharges=JSON.parse(JSON.stringify(h.surcharges||[]));renderSurcharges();updateQuote();showTab("quote");});
+  $("histList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{history=history.filter(x=>x.id!=b.dataset.del);store.set("history",history);renderHistory();});
+}
+$("histSearch").oninput=renderHistory;
+
+/* 运单 */
+function awbInfoHtml(raw){
+  const c=awbCheck(raw);if(!c.digits)return"";
+  if(!c.complete)return`<span class="warn">运单号应为 11 位数字（3 位前缀 + 8 位），当前 ${c.digits.length} 位</span>`;
+  const a=findAirline(c.prefix);
+  return `<b>${c.formatted}</b><br>`+(a?`航司：${esc(a.name)}（${esc(a.code)}）`:`<span class="warn">前缀 ${c.prefix} 未在目录中收录</span>`)+"<br>"+
+    (c.valid?`<span class="ok">✓ 校验位正确</span>`:`<span class="warn">⚠ 校验位不对：末位应为 ${c.expected}，请核对是否输错（仍可收藏）</span>`);
+}
+$("awbInput").oninput=()=>{const h=awbInfoHtml($("awbInput").value);$("awbInfo").style.display=h?"block":"none";$("awbInfo").innerHTML=h;};
+$("saveAwb").onclick=()=>{
+  const c=awbCheck($("awbInput").value);
+  if(!c.complete){alert("请先输入完整的 11 位运单号");return;}
+  const dup=awbs.find(a=>a.number===c.formatted);
+  if(dup){dup.note=$("awbNote").value;alert("这个运单号已收藏过，已更新备注");}
+  else awbs.unshift({number:c.formatted,note:$("awbNote").value,archived:false,date:new Date().toISOString().slice(0,10)});
+  store.set("awbs",awbs);$("awbInput").value="";$("awbNote").value="";$("awbInfo").style.display="none";renderAwbs();
+};
+function renderAwbs(){
+  const kw=$("awbSearch").value.trim().toLowerCase(),showArch=$("showArchived").checked;
+  const list=awbs.filter(a=>(showArch||!a.archived)&&(!kw||(a.number+" "+a.note+" "+(findAirline(a.number.slice(0,3))?.name||"")).toLowerCase().includes(kw)));
+  $("awbList").innerHTML=list.map(a=>{const al=findAirline(a.number.slice(0,3));const c=awbCheck(a.number);
+    return`<div class="item"><div class="t">${esc(a.number)} ${a.archived?'<span class="badge">已到港</span>':""}${c.valid?"":' <span class="warn">校验位存疑</span>'}</div>
+    <div class="muted">${al?esc(al.name)+"（"+esc(al.code)+"）":"未知航司"}｜${esc(a.date)}${a.note?"｜"+esc(a.note):""}</div>
+    <div class="actions"><button data-copy="${esc(a.number)}">复制单号</button>${al?`<a href="${esc(al.url)}" target="_blank" rel="noopener">官网跟踪</a>`:""}
+    <button data-arch="${esc(a.number)}">${a.archived?"恢复在途":"已到港归档"}</button><button class="danger" data-del="${esc(a.number)}">删除</button></div></div>`;}).join("")||'<p class="muted">暂无运单</p>';
+  $("awbList").querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy,b));
+  $("awbList").querySelectorAll("[data-arch]").forEach(b=>b.onclick=()=>{const a=awbs.find(x=>x.number===b.dataset.arch);a.archived=!a.archived;store.set("awbs",awbs);renderAwbs();});
+  $("awbList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{awbs=awbs.filter(x=>x.number!==b.dataset.del);store.set("awbs",awbs);renderAwbs();});
+}
+$("awbSearch").oninput=renderAwbs;$("showArchived").onchange=renderAwbs;
+
+/* 航司目录 */
+function renderAirlines(){
+  const kw=$("airSearch").value.trim().toLowerCase();
+  const list=AIRLINES.filter(a=>!kw||a.join(" ").toLowerCase().includes(kw));
+  $("airList").innerHTML=list.map(a=>`<div class="item"><span class="badge">${a[0]}</span><b>${esc(a[1])}</b> ${esc(a[2])}
+    <div class="actions"><a href="${esc(a[3])}" target="_blank" rel="noopener">官网查询 ↗</a></div></div>`).join("")||'<p class="muted">没有匹配的航司</p>';
+}
+$("airSearch").oninput=renderAirlines;
+
+/* 初始化：恢复暂存 */
+(function init(){
+  const cd=store.get("calcDraft",null);
+  if(cd){unit=cd.unit||"in";boxes=cd.boxes?.length?cd.boxes:boxes;$("actualW").value=cd.actualW||"";$("actualUnit").value=cd.actualUnit||"kg";$("roundStep").value=cd.roundStep||"0";}
+  const qd=store.get("quoteDraft",null);
+  if(qd){qFields.forEach(id=>{if(qd[id]!==undefined)$(id).value=qd[id];});surcharges=qd.surcharges||[];}
+  $("airCount").textContent=AIRLINES.length;
+  renderBoxes();updateCalc();renderSurcharges();renderTemplates();updateQuote();renderHistory();renderAwbs();renderAirlines();
+})();
+</script>
+</body>
+</html>
